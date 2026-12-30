@@ -522,7 +522,7 @@ fn expand_context(args: ContextArgs, func: ItemFn, mode: ContextMode) -> syn::Re
 
     let vis = &func.vis;
     let attrs = &func.attrs;
-    let sig = &func.sig;
+    let sig = &mut func.sig;
     let body = &func.block;
 
     let mut inner_sig = sig.clone();
@@ -530,9 +530,13 @@ fn expand_context(args: ContextArgs, func: ItemFn, mode: ContextMode) -> syn::Re
 
     let call_args: Vec<TokenStream2> = sig
         .inputs
-        .iter()
+        .iter_mut()
         .filter_map(|arg| match arg {
             syn::FnArg::Typed(pat_type) => {
+                // Only the inner body needs a mutable binding. The wrapper forwards the value.
+                if let syn::Pat::Ident(binding) = pat_type.pat.as_mut() {
+                    binding.mutability = None;
+                }
                 let pat = &pat_type.pat;
                 Some(quote! { #pat })
             }
